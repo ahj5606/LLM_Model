@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Test Console - Gemma RAG</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-base: #08060f;
+            --bg-panel: #110e1c;
+            --bg-input: #1a162b;
+            --accent-glow: rgba(0, 245, 212, 0.4);
+            --accent: #00f5d4;
+            --accent-purple: #9d4edd;
+            --text-main: #f0ecfa;
+            --text-sub: #9e98b0;
+            --border: rgba(157, 78, 221, 0.2);
+            --string-color: #a5d6a7;
+            --number-color: #ff9100;
+            --boolean-color: #82b1ff;
+            --null-color: #ff5252;
+            --key-color: #e040fb;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            padding: 2rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .back-link {
+            color: var(--text-sub);
+            text-decoration: none;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: color 0.2s ease;
+        }
+
+        .back-link:hover {
+            color: var(--accent);
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 2rem;
+            flex: 1;
+        }
+
+        @media (max-width: 900px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding-bottom: 8px;
+        }
+
+        .panel-title i {
+            color: var(--accent-purple);
+        }
+
+        /* Form Controls */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 10px rgba(0, 245, 212, 0.1);
+        }
+
+        .endpoint-badge {
+            background: rgba(157, 78, 221, 0.15);
+            color: #d8b4fe;
+            border: 1px solid rgba(157, 78, 221, 0.3);
+            font-family: 'JetBrains Mono', monospace;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            width: fit-content;
+        }
+
+        .method-post {
+            background-color: #e11d48;
+            color: white;
+            font-weight: 700;
+            font-size: 0.75rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        /* Quick Templates */
+        .templates-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
+        .template-btn {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.05);
+            color: var(--text-sub);
+            padding: 10px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 0.85rem;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        .template-btn:hover {
+            background: rgba(157, 78, 221, 0.08);
+            border-color: var(--border);
+            color: var(--text-main);
+            transform: translateX(4px);
+        }
+
+        /* Action Buttons */
+        .submit-btn {
+            background: linear-gradient(135deg, var(--accent) 0%, #00b4d8 100%);
+            border: none;
+            color: var(--bg-base);
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 15px rgba(0, 245, 212, 0.3);
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 245, 212, 0.5);
+        }
+
+        /* Right Panel: Output Console */
+        .console-panel {
+            background-color: #0b0914;
+            border-color: rgba(255,255,255,0.05);
+        }
+
+        .console-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-info {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-pill {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .status-pill.success {
+            background-color: rgba(0, 230, 118, 0.15);
+            color: var(--success);
+            border: 1px solid rgba(0, 230, 118, 0.3);
+        }
+
+        .status-pill.error {
+            background-color: rgba(255, 23, 68, 0.15);
+            color: var(--error);
+            border: 1px solid rgba(255, 23, 68, 0.3);
+        }
+
+        /* JSON Prettifier styling */
+        .json-viewer {
+            flex: 1;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            background-color: #05040a;
+            border: 1px solid rgba(255,255,255,0.03);
+            border-radius: 8px;
+            padding: 1.2rem;
+            overflow: auto;
+            white-space: pre-wrap;
+            min-height: 350px;
+            max-height: 600px;
+            color: #d1c4e9;
+        }
+
+        /* JSON Syntax Highlighting */
+        .json-key { color: var(--key-color); font-weight: bold; }
+        .json-string { color: var(--string-color); }
+        .json-number { color: var(--number-color); }
+        .json-boolean { color: var(--boolean-color); }
+        .json-null { color: var(--null-color); }
+
+        .loader {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: var(--accent);
+        }
+
+        .loader i {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><i class="fa-solid fa-code"></i> API Test Console</h1>
+        <a href="/" class="back-link"><i class="fa-solid fa-arrow-left"></i> back to Chat UI</a>
+    </header>
+
+    <div class="layout">
+        <!-- Left: Input Controls -->
+        <div class="panel">
+            <div class="panel-title">
+                <i class="fa-solid fa-paper-plane"></i> API Request Settings
+            </div>
+
+            <div class="form-group">
+                <label>Target API Endpoint</label>
+                <div class="endpoint-badge">
+                    <span class="method-post">POST</span>
+                    <span>/api/chat</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Request Body (JSON)</label>
+                <input type="text" id="apiInput" placeholder="무엇이든 입력하세요...">
+            </div>
+
+            <button class="submit-btn" onclick="sendApiRequest()">
+                <i class="fa-solid fa-play"></i> Run API Request
+            </button>
+
+            <div class="form-group" style="margin-top: 10px;">
+                <label>Test Queries Templates</label>
+                <div class="templates-grid">
+                    <button class="template-btn" onclick="useTemplate('Mars Rover 버그 고친 이야기를 해 줘.')">
+                        🚀 <strong>Rover Bug Story:</strong> Mars Rover 버그 고친 이야기를 해 줘.
+                    </button>
+                    <button class="template-btn" onclick="useTemplate('에스프레소는 하루에 몇 잔이 적당해?')">
+                        ☕ <strong>Espresso Preference:</strong> 에스프레소는 하루에 몇 잔이 적당해?
+                    </button>
+                    <button class="template-btn" onclick="useTemplate('형재에 대해서 알고 있는 게 있어?')">
+                        👤 <strong>User Info:</strong> 형재에 대해서 알고 있는 게 있어?
+                    </button>
+                    <button class="template-btn" onclick="useTemplate('양자 컴퓨터 공부를 시작해보려 해.')">
+                        ⚛️ <strong>Future Plans:</strong> 양자 컴퓨터 공부를 시작해보려 해.
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Console Output -->
+        <div class="panel console-panel">
+            <div class="console-header">
+                <div class="panel-title">
+                    <i class="fa-solid fa-terminal"></i> Response Console
+                </div>
+                <div class="status-info" id="statusInfo" style="display: none;">
+                    <span>Status: <span id="statusBadge" class="status-pill">200 OK</span></span>
+                    <span id="responseTime">Time: 124ms</span>
+                </div>
+            </div>
+
+            <div class="loader" id="apiLoader">
+                <i class="fa-solid fa-circle-notch"></i> Calling Dual Model RAG Pipeline API...
+            </div>
+
+            <div class="json-viewer" id="jsonViewer">{
+  "info": "API 요청을 보내면 원본 JSON 응답이 여기에 로드됩니다."
+}</div>
+        </div>
+    </div>
+
+    <script>
+        const apiInput = document.getElementById('apiInput');
+        const jsonViewer = document.getElementById('jsonViewer');
+        const apiLoader = document.getElementById('apiLoader');
+        const statusInfo = document.getElementById('statusInfo');
+        const statusBadge = document.getElementById('statusBadge');
+        const responseTime = document.getElementById('responseTime');
+
+        function useTemplate(text) {
+            apiInput.value = text;
+        }
+
+        async function sendApiRequest() {
+            const query = apiInput.value.trim();
+            if (!query) {
+                alert('요청할 질문을 입력해 주세요.');
+                return;
+            }
+
+            // UI setup for loading
+            apiLoader.style.display = 'flex';
+            jsonViewer.style.opacity = '0.4';
+            statusInfo.style.display = 'none';
+
+            const startTime = performance.now();
+
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ message: query })
+                });
+
+                const endTime = performance.now();
+                const duration = Math.round(endTime - startTime);
+
+                apiLoader.style.display = 'none';
+                jsonViewer.style.opacity = '1.0';
+                statusInfo.style.display = 'flex';
+                responseTime.innerText = `Time: ${duration}ms`;
+
+                if (res.ok) {
+                    statusBadge.innerText = `${res.status} ${res.statusText}`;
+                    statusBadge.className = 'status-pill success';
+                    
+                    const data = await res.json();
+                    jsonViewer.innerHTML = syntaxHighlightJson(data);
+                } else {
+                    statusBadge.innerText = `${res.status} ${res.statusText}`;
+                    statusBadge.className = 'status-pill error';
+                    
+                    const errorText = await res.text();
+                    jsonViewer.innerText = errorText || 'API Error';
+                }
+            } catch (err) {
+                apiLoader.style.display = 'none';
+                jsonViewer.style.opacity = '1.0';
+                statusInfo.style.display = 'flex';
+                statusBadge.innerText = 'Network Error';
+                statusBadge.className = 'status-pill error';
+                responseTime.innerText = 'Time: -';
+                
+                jsonViewer.innerText = `[Error]\n${err.message}\n\nOllama 및 로컬 모델 서버(포트 8080/8081)가 정상 구동 중인지 확인해 주세요.`;
+            }
+        }
+
+        // Helper function for syntax highlighting raw JSON output
+        function syntaxHighlightJson(json) {
+            if (typeof json !== 'string') {
+                json = JSON.stringify(json, null, 2);
+            }
+            json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)/g, function (match) {
+                let cls = 'json-number';
+                if (/^"/.test(match)) {
+                    if (/:$/.test(match)) {
+                        cls = 'json-key';
+                        return `<span class="${cls}">${match.replace(':', '')}</span>:`;
+                    } else {
+                        cls = 'json-string';
+                    }
+                } else if (/true|false/.test(match)) {
+                    cls = 'json-boolean';
+                } else if (/null/.test(match)) {
+                    cls = 'json-null';
+                }
+                return `<span class="${cls}">${match}</span>`;
+            });
+        }
+    </script>
+</body>
+</html>
